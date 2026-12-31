@@ -8,6 +8,14 @@ A small Vue 3, strict TypeScript and Vite application with iSPA Element. `README
 - `npm run build`: type check and build. Run it after every change.
 - `npm run test:e2e`: browser tests against `dist/`, so build first. Once before: `npx playwright install chromium`
 
+## Leave alone
+
+- `node_modules/`, `dist/`, `test-results/`: generated.
+- `package-lock.json`: written by npm, never by hand. Do not add a dependency or change a version without being asked.
+- The application has no login. Do not publish or deploy it without being asked.
+
+The steps to add a field, a rule, a colour or a page are in `README.md`, "Change it".
+
 ## Structure
 
 - Only `src/api.ts` knows where the data comes from. Pages and components call its functions and never `fetch`.
