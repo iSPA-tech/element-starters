@@ -152,7 +152,6 @@ npm run build && npm run test:e2e
 - Closing the dialog drops what was typed, without a question. A press beside the dialog does not close it.
 - The texts are English and stand in the components.
 - Tested in Chromium only, not in Firefox or Safari and not with a screen reader.
-- `@mousedown.prevent` on Cancel in `MemberDialog.vue` is a workaround, explained there.
 
 ## License
 

@@ -10,8 +10,8 @@
     "screenshots": "playwright test --project=screenshots"
   },
   "dependencies": {
-    "@ispa-tech/element-alpine": "2026.12.26",
-    "@ispa-tech/element-tokens": "2026.12.26",
+    "@ispa-tech/element-alpine": "2026.12.27",
+    "@ispa-tech/element-tokens": "2026.12.27",
     "alpinejs": "3.17.6"
   },
   "devDependencies": {
