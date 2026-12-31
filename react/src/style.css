@@ -1,0 +1,3 @@
+/* Tailwind lays out the pages; the React components bring their own compiled styles (see main.tsx). */
+@import "tailwindcss";
+@import "@ispa-tech/element-tokens";

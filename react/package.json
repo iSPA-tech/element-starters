@@ -1,0 +1,37 @@
+{
+  "name": "club-members-react",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@ispa-tech/element-core": "2026.12.25",
+    "@ispa-tech/element-css": "2026.12.25",
+    "@ispa-tech/element-react": "2026.12.25",
+    "@ispa-tech/element-tokens": "2026.12.25",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vite": "8.4.6"
+  },
+  "overrides": {
+    "playwright-core": "1.66.0"
+  }
+}
