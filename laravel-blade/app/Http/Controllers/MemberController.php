@@ -34,7 +34,8 @@ class MemberController
         } catch (QueryException $exception) {
             report($exception);
 
-            return response()->view('members.failed', status: 503);
+            // The reason is for the developer only.
+            return response()->view('members.failed', ['reason' => config('app.debug') ? $exception->getMessage() : ''], 503);
         }
 
         // Rows were removed and this page is gone: go to the last one, and take the message along.

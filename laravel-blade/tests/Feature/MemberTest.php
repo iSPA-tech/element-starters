@@ -6,6 +6,7 @@ use App\Models\Group;
 use App\Models\Member;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -129,6 +130,15 @@ class MemberTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->assertDatabaseCount('members', 19);
         $this->assertDatabaseCount('groups', 3);
+    }
+
+    public function test_a_database_that_fails_shows_the_reason_only_with_debug(): void
+    {
+        Schema::drop('members');
+        config(['app.debug' => true]);
+        $this->get('/members')->assertStatus(503)->assertSee('The members did not load.')->assertSee('no such table');
+        config(['app.debug' => false]);
+        $this->get('/members?q=a')->assertStatus(503)->assertSee('Retry')->assertDontSee('no such table');
     }
 
     public function test_the_error_pages_have_the_look_of_the_app(): void
