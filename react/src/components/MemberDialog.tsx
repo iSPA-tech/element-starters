@@ -1,6 +1,7 @@
 import { IAlert, IButton, IFormItem, IInput, IModal, ISelect } from '@ispa-tech/element-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, createMember, GROUPS, updateMember, type Member, type MemberInput } from '../api'
+import CoachSelect from './CoachSelect'
 
 interface Props {
   open: boolean
@@ -11,7 +12,7 @@ interface Props {
 type Errors = Partial<Record<keyof MemberInput, string>>
 
 const groups = GROUPS.map((group) => ({ value: group, label: group }))
-const blank: MemberInput = { name: '', email: '', group: GROUPS[0] }
+const blank: MemberInput = { name: '', email: '', group: GROUPS[0], coachId: null }
 
 function check({ name, email }: MemberInput): Errors {
   const errors: Errors = {}
@@ -32,14 +33,14 @@ export default function MemberDialog({ open, member, onClose, onSaved }: Props) 
 
   useEffect(() => {
     if (!open) return
-    setModel(member ? { name: member.name, email: member.email, group: member.group } : blank)
+    setModel(member ? { name: member.name, email: member.email, group: member.group, coachId: member.coach?.id ?? null } : blank)
     setErrors({})
     setFailure('')
     const frame = requestAnimationFrame(() => form.current?.querySelector('input')?.focus())
     return () => cancelAnimationFrame(frame)
   }, [open, member])
 
-  function set(key: keyof MemberInput, value: string) {
+  function set<Key extends keyof MemberInput>(key: Key, value: MemberInput[Key]) {
     setModel((old) => ({ ...old, [key]: value }))
     setErrors((old) => ({ ...old, [key]: undefined }))
   }
@@ -61,7 +62,7 @@ export default function MemberDialog({ open, member, onClose, onSaved }: Props) 
     try {
       onSaved(member ? await updateMember(member.id, model) : await createMember(model))
     } catch (error) {
-      // The dialog stays open and keeps what was typed.
+      // The dialog stays open and keeps what was typed. A refusal of the server goes to its field.
       if (error instanceof ApiError && error.status === 422) {
         show(Object.fromEntries(Object.entries(error.errors).map(([key, texts]) => [key, texts[0]])))
       } else setFailure('Saving failed. Your changes are still here.')
@@ -76,7 +77,8 @@ export default function MemberDialog({ open, member, onClose, onSaved }: Props) 
   }
 
   return (
-    <IModal open={open} title={member ? 'Edit member' : 'Add member'} footer={null} onClose={close}>
+    // `maskClosable` is off, so that a press beside the dialog does not lose what was typed.
+    <IModal open={open} title={member ? 'Edit member' : 'Add member'} footer={null} maskClosable={false} onClose={close}>
       <form ref={form} noValidate onSubmit={save}>
         {failure && <IAlert variant="danger" className="mb-4">{failure}</IAlert>}
         <IFormItem label="Name" htmlFor="member-name" required error={errors.name}>
@@ -87,6 +89,10 @@ export default function MemberDialog({ open, member, onClose, onSaved }: Props) 
         </IFormItem>
         <IFormItem label="Group" htmlFor="member-group" required error={errors.group}>
           <ISelect id="member-group" options={groups} value={model.group} onChange={(next) => set('group', String(next))} />
+        </IFormItem>
+        <IFormItem label="Coach" htmlFor="member-coach" error={errors.coachId}>
+          {/* A closed dialog keeps its content. This field starts anew each time, with the coach of this member. */}
+          {open && <CoachSelect id="member-coach" current={member?.coach ?? null} value={model.coachId} onChange={(next) => set('coachId', next)} />}
         </IFormItem>
         <div className="flex justify-end gap-2">
           <IButton onClick={close}>Cancel</IButton>

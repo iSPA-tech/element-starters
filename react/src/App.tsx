@@ -1,48 +1,44 @@
-import { IConfirm, IThemeSwitch, IToast } from '@ispa-tech/element-react'
-import { useSyncExternalStore } from 'react'
-import AboutPage from './pages/AboutPage'
+import { IButton, IConfirm, IDrawer, IToast } from '@ispa-tech/element-react'
+import { useState } from 'react'
+import { Navigate, Route, Routes } from 'react-router'
+import AppIcon from './components/AppIcon'
+import MainMenu from './components/MainMenu'
 import MembersPage from './pages/MembersPage'
-
-// Two pages need no router. Add one when you have addresses with parameters.
-const pages = [
-  { hash: '#/members', label: 'Members', Page: MembersPage },
-  { hash: '#/about', label: 'About', Page: AboutPage },
-]
-
-function subscribe(onChange: () => void) {
-  window.addEventListener('hashchange', onChange)
-  return () => window.removeEventListener('hashchange', onChange)
-}
+import OverviewPage from './pages/OverviewPage'
 
 export default function App() {
-  const hash = useSyncExternalStore(subscribe, () => location.hash)
-  const current = pages.find((page) => page.hash === hash) ?? pages[0]!
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closeMenu = () => setMenuOpen(false)
 
   return (
     <>
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <p className="font-semibold">Riverside Cycling Club</p>
-          <nav aria-label="Main" className="order-last flex w-full gap-1 sm:order-none sm:w-auto">
-            {pages.map((page) => (
-              <a
-                key={page.hash}
-                href={page.hash}
-                aria-current={page === current ? 'page' : undefined}
-                className="rounded-md px-3 py-2 text-sm text-ink-muted hover:bg-surface-hover aria-[current=page]:bg-surface-hover aria-[current=page]:font-semibold aria-[current=page]:text-ink"
-              >
-                {page.label}
-              </a>
-            ))}
-          </nav>
-          <div className="ml-auto">
-            <IThemeSwitch variant="toggle" />
-          </div>
+      <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
+        {/* The menu stands beside the page on a wide screen and opens from the left on a phone. */}
+        <aside className="sticky top-0 flex h-dvh flex-col gap-6 border-r border-border bg-surface p-4 max-md:hidden">
+          <p className="px-3 pt-2 font-semibold">Riverside Cycling Club</p>
+          <MainMenu />
+        </aside>
+        <div className="min-w-0">
+          <header className="flex items-center gap-2 border-b border-border bg-surface px-4 py-2 md:hidden">
+            <IButton variant="text" aria-label="Open the menu" icon={<AppIcon name="menu" />} onClick={() => setMenuOpen(true)} />
+            <p className="font-semibold">Riverside Cycling Club</p>
+          </header>
+          <main className="mx-auto max-w-5xl px-4 py-6 md:px-8">
+            <Routes>
+              <Route path="/" element={<OverviewPage />} />
+              <Route path="/members" element={<MembersPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </main>
         </div>
-      </header>
-      <main className="mx-auto max-w-4xl px-4 py-6">
-        <current.Page />
-      </main>
+      </div>
+
+      <IDrawer open={menuOpen} onClose={closeMenu} placement="left" width={280} title="Riverside Cycling Club">
+        <div className="flex h-full flex-col">
+          <MainMenu onNavigate={closeMenu} />
+        </div>
+      </IDrawer>
+      {/* The hosts of `message` and `confirm`. Without them nothing is shown. */}
       <IToast />
       <IConfirm />
     </>

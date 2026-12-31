@@ -4,6 +4,7 @@ const port = Number(process.env.PORT ?? 4471)
 
 export default defineConfig({
   testDir: './e2e',
+  fullyParallel: true,
   use: { baseURL: `http://localhost:${port}` },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   // Runs against the built application: `npm run build` first.

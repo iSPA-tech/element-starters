@@ -1,61 +1,73 @@
-import { confirm, IAlert, IButton, IEmpty, IInput, IPagination, ITable, message, type ITableColumn } from '@ispa-tech/element-react'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { deleteMember, listMembers, PAGE_SIZE, type Member, type MemberPage } from '../api'
+import { confirm, IAlert, IButton, IEmpty, IInput, IPagination, ISelect, ITable, ITag, message, type ITableColumn } from '@ispa-tech/element-react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { deleteMember, GROUPS, listMembers, PAGE_SIZE, type Member, type MemberPage, type MemberQuery } from '../api'
 import MemberDialog from '../components/MemberDialog'
+import { membersAddress, readQuery } from '../memberQuery'
+
+const groups = [{ value: '', label: 'All groups' }, ...GROUPS.map((group) => ({ value: group as string, label: group as string }))]
+const orders = [
+  { value: '', label: 'Newest first' },
+  { value: 'name', label: 'Name A to Z' },
+  { value: '-name', label: 'Name Z to A' },
+]
+const lastPage = (total: number) => Math.max(1, Math.ceil(total / PAGE_SIZE))
 
 export default function MembersPage() {
-  // What was asked for. A new object asks again, also for the same words and page.
-  const [query, setQuery] = useState({ search: '', page: 1 })
-  const [typed, setTyped] = useState('')
+  // Search, filter, order and page live in the address: Back, a reload and a shared link all work. See src/memberQuery.ts.
+  const [params] = useSearchParams()
+  const query = useMemo(() => readQuery(params), [params])
+  const navigate = useNavigate()
+  // New with every navigation, also to the same address: a search that is sent again asks again.
+  const { key } = useLocation()
+
   const [result, setResult] = useState<MemberPage | null>(null)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [typed, setTyped] = useState(query.search)
   const [dialog, setDialog] = useState<{ open: boolean; member: Member | null }>({ open: false, member: null })
-  const heading = useRef<HTMLHeadingElement>(null)
 
-  const total = result?.total ?? 0
-  const rows = result?.rows ?? []
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const reload = useCallback(() => setQuery((old) => ({ ...old })), [])
+  /** Asks for another part of the list. A new search, filter or order starts on page 1. */
+  const show = (change: Partial<MemberQuery>) => navigate(membersAddress({ ...query, page: 1, ...change }))
+  const reload = () => setAttempt((old) => old + 1)
 
-  // Only the answer to the newest request is shown; an older one that arrives late is dropped.
+  useEffect(() => setTyped(query.search), [query])
+
   useEffect(() => {
+    // The clean-up aborts the request, so only the newest one counts. An answer to an older one is dropped.
     const controller = new AbortController()
+    const { signal } = controller
     setLoading(true)
-    setFailed(false)
-    listMembers(query, controller.signal)
+    listMembers(query, signal)
       .then((answer) => {
-        if (controller.signal.aborted) return
-        const last = Math.max(1, Math.ceil(answer.total / PAGE_SIZE))
-        // Rows were removed and this page is gone.
-        if (query.page > last) return setQuery({ ...query, page: last })
+        if (signal.aborted) return
         setResult(answer)
+        setFailed(false)
         setLoading(false)
+        // The last row of the last page was deleted, or the address names a page that is gone.
+        const last = lastPage(answer.total)
+        if (query.page > last) navigate(membersAddress({ ...query, page: last }), { replace: true })
       })
       .catch(() => {
-        if (controller.signal.aborted) return
+        if (signal.aborted) return
         setFailed(true)
         setLoading(false)
       })
     return () => controller.abort()
-  }, [query])
-
-  function search(text: string) {
-    setTyped(text)
-    setQuery({ search: text, page: 1 })
-  }
+  }, [query, key, attempt, navigate])
 
   function submitSearch(event: FormEvent) {
     event.preventDefault()
-    search(typed)
+    show({ search: typed.trim() })
   }
 
   function saved(member: Member) {
     message.success(`${dialog.member ? 'Saved' : 'Added'} ${member.name}.`)
     setDialog((old) => ({ ...old, open: false }))
-    // A new member is first in the list: show page 1 without a search.
-    if (!dialog.member) search('')
-    else reload()
+    // A new member is first in the full list.
+    if (dialog.member) reload()
+    else show({ search: '', group: '', sort: '' })
   }
 
   function remove(member: Member) {
@@ -64,7 +76,7 @@ export default function MembersPage() {
       content: 'This cannot be undone.',
       okText: 'Delete',
       okType: 'danger',
-      // A rejected promise keeps the question open, with Delete usable again.
+      // While the promise runs, Delete is busy. When it rejects, the question stays open.
       onOk: async () => {
         try {
           await deleteMember(member.id)
@@ -76,74 +88,120 @@ export default function MembersPage() {
         reload()
       },
       // The pressed button leaves with its row, so the focus goes to the heading.
-      afterClose: () => setTimeout(() => heading.current?.focus(), 400),
+      afterClose: () => setTimeout(() => document.getElementById('page-title')?.focus(), 400),
     })
   }
 
-  const actions = (member: Member) => (
-    <span className="inline-flex gap-2">
-      <IButton aria-label={`Edit ${member.name}`} onClick={() => setDialog({ open: true, member })}>Edit</IButton>
-      <IButton danger aria-label={`Delete ${member.name}`} onClick={() => remove(member)}>Delete</IButton>
-    </span>
-  )
-  const columns: Array<ITableColumn<Member>> = [
-    { title: 'Name', dataIndex: 'name' },
-    { title: 'Email', dataIndex: 'email' },
-    { title: 'Group', dataIndex: 'group' },
-    { title: 'Actions', key: 'actions', align: 'right', render: (_, member) => actions(member) },
-  ]
+  const edit = (member: Member) => setDialog({ open: true, member })
   const add = <IButton variant="primary" onClick={() => setDialog({ open: true, member: null })}>Add member</IButton>
+  const columns: Array<ITableColumn<Member>> = [
+    {
+      key: 'name',
+      title: 'Name',
+      render: (_, member) => (
+        <>
+          <span className="block font-medium wrap-anywhere">{member.name}</span>
+          <span className="block text-sm text-ink-muted wrap-anywhere">{member.email}</span>
+        </>
+      ),
+    },
+    { key: 'group', title: 'Group', width: 120, render: (_, member) => <ITag>{member.group}</ITag> },
+    { key: 'coach', title: 'Coach', width: 160, render: (_, member) => member.coach?.name ?? '–' },
+    {
+      key: 'actions',
+      title: 'Actions',
+      width: 170,
+      align: 'right',
+      render: (_, member) => (
+        <span className="inline-flex gap-1">
+          <IButton variant="text" size="sm" aria-label={`Edit ${member.name}`} onClick={() => edit(member)}>Edit</IButton>
+          <IButton variant="text" size="sm" danger aria-label={`Delete ${member.name}`} onClick={() => remove(member)}>Delete</IButton>
+        </span>
+      ),
+    },
+  ]
+
+  function list() {
+    // The first load: grey rows, together as high as a full page of members, so that nothing jumps. Later loads keep the old rows.
+    if (!result) {
+      return (
+        <div aria-hidden="true" className="mt-2 flex h-[1220px] flex-col rounded-lg border border-border bg-surface md:h-[583px]">
+          {Array.from({ length: PAGE_SIZE }, (_, row) => (
+            <div key={row} className="flex flex-1 items-center border-b border-border px-4 last:border-b-0">
+              <span className="h-3 w-1/3 rounded bg-surface-hover" />
+            </div>
+          ))}
+        </div>
+      )
+    }
+    if (!result.rows.length) {
+      return (
+        <div className="mt-2 rounded-lg border border-border bg-surface py-10">
+          {query.search || query.group ? (
+            <IEmpty title="No match" description="No member fits this search and group." action={<IButton onClick={() => show({ search: '', group: '' })}>Show all members</IButton>} />
+          ) : (
+            <IEmpty title="No members yet" description="Add the first member." action={add} />
+          )}
+        </div>
+      )
+    }
+    return (
+      <>
+        {/* A table on a wide screen, cards on a phone. `display: none` hides the other one from everybody. */}
+        <ITable className="mt-2 max-md:hidden" columns={columns} dataSource={result.rows} rowKey="id" size="middle" loading={loading} pagination={false} />
+        <ul role="list" className="mt-2 flex flex-col gap-3 md:hidden">
+          {result.rows.map((member) => (
+            <li key={member.id} className="rounded-lg border border-border bg-surface p-4">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-medium wrap-anywhere">{member.name}</p>
+                <ITag>{member.group}</ITag>
+              </div>
+              <p className="text-sm text-ink-muted wrap-anywhere">{member.email}</p>
+              <p className="text-sm text-ink-muted">Coach: {member.coach?.name ?? 'none'}</p>
+              <div className="mt-3 flex gap-2">
+                <IButton aria-label={`Edit ${member.name}`} onClick={() => edit(member)}>Edit</IButton>
+                <IButton danger aria-label={`Delete ${member.name}`} onClick={() => remove(member)}>Delete</IButton>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {result.total > PAGE_SIZE && (
+          <IPagination className="mt-4" current={query.page} pageSize={PAGE_SIZE} total={result.total} showSizeChanger={false} onChange={(page) => show({ page })} />
+        )}
+      </>
+    )
+  }
+
+  const pages = lastPage(result?.total ?? 0)
+  const count = result && `${result.total} ${result.total === 1 ? 'member' : 'members'}${pages > 1 ? `, page ${query.page} of ${pages}` : ''}`
 
   return (
     <>
+      <title>Members | Riverside Cycling Club</title>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold">Members</h1>
+        <h1 id="page-title" tabIndex={-1} className="text-2xl font-semibold">Members</h1>
         {add}
       </div>
 
-      <form role="search" className="mt-4 flex gap-2" onSubmit={submitSearch}>
-        <IInput className="min-w-0 flex-1" aria-label="Search members" placeholder="Name or email" value={typed} onChange={(event) => setTyped(event.target.value)} />
-        <IButton type="submit">Search</IButton>
-      </form>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <form role="search" className="flex min-w-0 flex-1 basis-72 gap-2" onSubmit={submitSearch}>
+          <IInput className="min-w-0 flex-1" aria-label="Search members" placeholder="Name or email" value={typed} onChange={(event) => setTyped(event.target.value)} />
+          <IButton type="submit">Search</IButton>
+        </form>
+        <div className="flex gap-2 max-sm:w-full">
+          <ISelect className="w-36 max-sm:flex-1" aria-label="Group" options={groups} value={query.group} onChange={(group) => show({ group: group ?? '' })} />
+          <ISelect className="w-36 max-sm:flex-1" aria-label="Order" options={orders} value={query.sort} onChange={(sort) => show({ sort: sort ?? '' })} />
+        </div>
+      </div>
 
-      {failed && (
-        <IAlert variant="danger" className="mt-4" action={<IButton onClick={reload}>Retry</IButton>}>
+      {failed ? (
+        <IAlert variant="danger" className="mt-4" action={<IButton loading={loading} onClick={reload}>Retry</IButton>}>
           The members did not load.
         </IAlert>
-      )}
-
-      {!result && loading && <p role="status" className="py-10 text-center text-ink-muted">Loading members…</p>}
-
-      {result && (
+      ) : (
         <>
-          {!rows.length ? (
-            <div className="mt-6">
-              <IEmpty
-                title={query.search ? 'No match' : 'No members yet'}
-                description={query.search ? `No member matches “${query.search}”.` : 'Add the first member.'}
-                action={query.search ? <IButton onClick={() => search('')}>Clear search</IButton> : add}
-              />
-            </div>
-          ) : (
-            <>
-              {/* A table on a wide screen, cards on a phone. `display: none` hides the other one from everybody. */}
-              <ITable className="mt-4 max-md:hidden" columns={columns} dataSource={rows} rowKey="id" size="middle" loading={loading} pagination={false} />
-              <ul role="list" className="mt-4 flex flex-col gap-3 md:hidden">
-                {rows.map((member) => (
-                  <li key={member.id} className="rounded-lg border border-border bg-surface p-4">
-                    <p className="font-semibold wrap-anywhere">{member.name}</p>
-                    <p className="text-sm text-ink-muted wrap-anywhere">{member.email}</p>
-                    <p className="text-sm text-ink-muted">{member.group}</p>
-                    <div className="mt-3">{actions(member)}</div>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {total > PAGE_SIZE && (
-            <IPagination className="mt-4" current={query.page} pageSize={PAGE_SIZE} total={total} showSizeChanger={false} onChange={(page) => setQuery((old) => ({ ...old, page }))} />
-          )}
-          <p role="status" className="mt-2 text-sm text-ink-muted">{loading ? 'Loading members…' : `${total} members, page ${query.page} of ${pages}`}</p>
+          <p role="status" className="mt-4 text-sm text-ink-muted">{loading ? 'Loading members…' : count}</p>
+          {list()}
         </>
       )}
 

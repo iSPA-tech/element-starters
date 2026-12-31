@@ -1,42 +1,36 @@
 <script setup lang="ts">
-import { IConfirm, IThemeSwitch, IToast } from '@ispa-tech/element-vue'
-import { computed, onBeforeUnmount, ref } from 'vue'
-import AboutPage from './pages/AboutPage.vue'
-import MembersPage from './pages/MembersPage.vue'
+import { IButton, IConfirm, IDrawer, IToast } from '@ispa-tech/element-vue'
+import { ref } from 'vue'
+import AppIcon from './components/AppIcon.vue'
+import MainMenu from './components/MainMenu.vue'
 
-// Two pages need no router. Add vue-router when you add addresses with parameters.
-const pages = [
-  { hash: '#/members', label: 'Members', component: MembersPage },
-  { hash: '#/about', label: 'About', component: AboutPage },
-]
-const hash = ref(location.hash)
-const onHash = () => (hash.value = location.hash)
-window.addEventListener('hashchange', onHash)
-onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
-const current = computed(() => pages.find((page) => page.hash === hash.value) ?? pages[0]!)
+const menuOpen = ref(false)
 </script>
 
 <template>
-  <header class="border-b border-border bg-surface">
-    <div class="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-      <p class="font-semibold">Riverside Cycling Club</p>
-      <nav aria-label="Main" class="order-last flex w-full gap-1 sm:order-none sm:w-auto">
-        <a
-          v-for="page in pages"
-          :key="page.hash"
-          :href="page.hash"
-          :aria-current="page === current ? 'page' : undefined"
-          class="rounded-md px-3 py-2 text-sm text-ink-muted hover:bg-surface-hover aria-[current=page]:bg-surface-hover aria-[current=page]:font-semibold aria-[current=page]:text-ink"
-        >
-          {{ page.label }}
-        </a>
-      </nav>
-      <div class="ml-auto"><IThemeSwitch variant="toggle" /></div>
+  <div class="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
+    <!-- The menu stands beside the page on a wide screen and opens from the left on a phone. -->
+    <aside class="sticky top-0 flex h-dvh flex-col gap-6 border-r border-border bg-surface p-4 max-md:hidden">
+      <p class="px-3 pt-2 font-semibold">Riverside Cycling Club</p>
+      <MainMenu />
+    </aside>
+    <div class="min-w-0">
+      <header class="flex items-center gap-2 border-b border-border bg-surface px-4 py-2 md:hidden">
+        <IButton variant="text" aria-label="Open the menu" @click="menuOpen = true">
+          <template #icon><AppIcon name="menu" /></template>
+        </IButton>
+        <p class="font-semibold">Riverside Cycling Club</p>
+      </header>
+      <main class="mx-auto max-w-5xl px-4 py-6 md:px-8">
+        <RouterView />
+      </main>
     </div>
-  </header>
-  <main class="mx-auto max-w-4xl px-4 py-6">
-    <component :is="current.component" />
-  </main>
+  </div>
+
+  <IDrawer v-model="menuOpen" placement="left" :width="280" title="Riverside Cycling Club">
+    <div class="flex h-full flex-col"><MainMenu @navigate="menuOpen = false" /></div>
+  </IDrawer>
+  <!-- The hosts of `message` and `confirm`. Without them nothing is shown. -->
   <IToast />
   <IConfirm />
 </template>
