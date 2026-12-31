@@ -1,4 +1,4 @@
-import { IThemeSwitch } from '@ispa-tech/element-react'
+import { IThemeSwitch } from '@ispa-tech/element-react/styled'
 import { NavLink } from 'react-router'
 import AppIcon from './AppIcon'
 

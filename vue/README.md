@@ -43,7 +43,7 @@ The data is invented and lives in the page: a reload brings it back to the start
 | `src/router.ts` | The pages, and how search, filter, order and page stand in the address |
 | `src/components/MainMenu.vue` | The links of the menu and the theme switch |
 | `src/pages/OverviewPage.vue` | The first page |
-| `src/pages/MembersPage.vue` | The list: table, cards on a phone, loading, empty and error states, delete |
+| `src/pages/MembersPage.vue` | The list: a table, which a phone shows as labels and values, loading, empty and error states, delete |
 | `src/components/MemberDialog.vue` | Add and edit: the rules, and the server's refusal at its field |
 | `src/components/CoachSelect.vue` | A select that searches on the server |
 | `src/style.css` | Tailwind, the colours, and what iSPA Element needs |
@@ -58,8 +58,8 @@ The address is kept by vue-router and not by a function of our own, because it a
 
 1. `src/api.ts`: add `phone` to `Member` and to `MemberInput`, give the invented members a value, and copy it in `store()`.
 2. `src/components/MemberDialog.vue`: add `phone` to the `model`, to the two lines in `watch` that fill it, and an `<IFormItem label="Telephone" name="phone">` with an `<IInput v-model="model.phone" type="tel" />`.
-3. `src/pages/MembersPage.vue`: add a column to `columns` **and** a `v-else-if="column.key === 'phone'"` in `#bodyCell`, because the last branch there draws the buttons. Add a line to the card for a phone.
-4. In the same page, raise the height of the grey placeholder of the cards, `h-[1220px]`. With one more line of text on each card it is `h-[1380px]`. Without this the test "does not move the page when the first load ends" fails.
+3. `src/pages/MembersPage.vue`: add a column to `columns` **and** a `v-else-if="column.key === 'phone'"` in `#bodyCell`, because the last branch there draws the buttons. On a phone it becomes one more line of each record, with the title of the column as its label.
+4. In the same page, raise the height of the grey placeholder for a phone, `h-[1312px]`. With one more line in each record it is `h-[1552px]`. Without this the test "does not move the page when the first load ends" fails.
 5. Add a test in `e2e/smoke.spec.ts`, then run `npm run build && npm run test:e2e`.
 
 ### Add a validation rule
@@ -108,9 +108,9 @@ The switch in the menu offers light, dark and the system, and remembers the choi
 ### Add a second list
 
 1. Give the subject a file of its own beside `src/api.ts`, with its types and functions.
-2. Copy `MembersPage.vue` and `MemberDialog.vue`, and change the columns, the cards and the fields. The cards are what a phone shows instead of the table.
+2. Copy `MembersPage.vue` and `MemberDialog.vue`, and change the columns and the fields. `stack` on the table shows each record as labels and values on a phone.
 3. Do the same in `src/router.ts` (`readQuery`, `membersAddress` and the route).
-4. Add the line in the menu, and copy the browser tests of the list. Adjust the two placeholder heights (`h-[1220px]` with cards, `md:h-[583px]` with the table).
+4. Add the line in the menu, and copy the browser tests of the list. Adjust the two placeholder heights (`h-[1312px]` for a phone, `md:h-[583px]` for the table).
 
 ## Use your own API
 
@@ -181,7 +181,7 @@ npx @ispa-tech/element-codemod verify
 npm run build && npm run test:e2e
 ```
 
-A range does not take you into a new year: `^2026.12.27` accepts later releases of 2026 and none of 2027. The starter pins exact numbers, so nothing moves until you move it.
+A range does not take you into a new year: `^2026.12.28` accepts later releases of 2026 and none of 2027. The starter pins exact numbers, so nothing moves until you move it.
 
 A copy of this folder has no tie to this repository. A later state of the starter is a new copy, which you compare with yours.
 

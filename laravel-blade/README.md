@@ -49,12 +49,12 @@ Open http://127.0.0.1:8000. The first file to edit is `resources/views/members/i
 | --- | --- |
 | `routes/web.php` | The addresses |
 | `app/Http/Controllers/MemberController.php` | List with search, filter and pages; add, edit, delete |
-| `app/Http/Controllers/GroupController.php` | The second page. Its forms are sent with `fetch` and get JSON, also for a refusal (422) |
+| `app/Http/Controllers/GroupController.php` | The second page. Its forms are sent with `fetch` and get JSON; `$ispaErrors` shows a refusal (422) at the field |
 | `app/Http/Requests/MemberRequest.php` | The rules and messages of the member form |
 | `app/Models`, `database/migrations`, `database/seeders` | Models, tables, invented data |
 | `resources/views/components/layout.blade.php` | The shell: sidebar, menu on a phone, heading, theme switch, toasts |
 | `resources/views/components/navigation.blade.php` | The links of the menu |
-| `resources/views/members/index.blade.php` | The list: table, cards on a phone, empty states |
+| `resources/views/members/index.blade.php` | The list: table, which a phone shows as labels and values, and empty states |
 | `resources/views/components/member-dialog.blade.php` | The dialog to add and to edit |
 | `resources/views/components/member-actions.blade.php` | Edit, and Delete with its question |
 | `resources/views/groups/index.blade.php` | Several forms with the same field name on one page |
@@ -72,7 +72,7 @@ To see the states: search for `zzz` (no match), open `/members?fail=1` (the data
 2. `app/Models/Member.php`: add `phone` to `$fillable`. Without it the value is dropped without a message.
 3. `app/Http/Requests/MemberRequest.php`: add its rules (next section). A field without a rule is not saved.
 4. `resources/views/components/member-dialog.blade.php`: add an `<x-ispa::form-item name="phone" ...>` with an input, and `'phone'` to the list from which `$focus` is chosen.
-5. `resources/views/members/index.blade.php`: add a column (`'dataIndex' => 'phone'`) and a line in the card for a phone.
+5. `resources/views/members/index.blade.php`: add a column (`'dataIndex' => 'phone'`). On a phone it becomes one more line of each member.
 6. If the example data should have one, `database/seeders/DatabaseSeeder.php`. Add a test in `tests/Feature/MemberTest.php`.
 7. `npm run build`, `composer test`, `npm run test:e2e`.
 
@@ -170,7 +170,7 @@ composer test && npm run test:e2e
 
 Commit both lock files. A new year needs the number written anew in `composer.json` and `package.json`.
 
-A range does not take you into a new year: `^2026.12.27` accepts later releases of 2026 and none of 2027. The starter pins exact numbers, so nothing moves until you move it.
+A range does not take you into a new year: `^2026.12.28` accepts later releases of 2026 and none of 2027. The starter pins exact numbers, so nothing moves until you move it.
 
 A copy of this folder has no tie to this repository. A later state of the starter is a new copy, which you compare with yours.
 

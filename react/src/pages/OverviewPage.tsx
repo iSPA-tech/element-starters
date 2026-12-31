@@ -1,4 +1,4 @@
-import { IAlert, IButton } from '@ispa-tech/element-react'
+import { IAlert, IButton } from '@ispa-tech/element-react/styled'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getSummary, GROUPS, type Summary } from '../api'

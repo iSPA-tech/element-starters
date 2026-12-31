@@ -46,13 +46,13 @@ Every version is exact, and the lock files are part of each folder. This is what
 
 | | iSPA Element | Runs on | Browser |
 | --- | --- | --- | --- |
-| Vue | 2026.12.27 | Vue 3.5.48, Node.js 24.11 | Chromium |
-| React | 2026.12.27 | React 19.3.1, Node.js 24.11 | Chromium |
-| Laravel Blade | 2026.12.27 | Laravel 13.50, PHP 8.3, SQLite, Node.js 24.11 | Chromium |
+| Vue | 2026.12.28 | Vue 3.5.48, Node.js 24.11 | Chromium |
+| React | 2026.12.28 | React 19.3.1, Node.js 24.11 | Chromium |
+| Laravel Blade | 2026.12.28 | Laravel 13.50, PHP 8.3, SQLite, Node.js 24.11 | Chromium |
 
 The tests ran on macOS; a workflow in `.github` runs them on Ubuntu. Each folder has browser tests, also at 390 px, with the keyboard, and with axe in both themes.
 
-A range such as `^2026.12.27` accepts no release of 2027. The starters pin exact numbers; their READMEs say how to raise them.
+A range such as `^2026.12.28` accepts no release of 2027. The starters pin exact numbers; their READMEs say how to raise them.
 
 ## More
 

@@ -14,7 +14,7 @@ const columns: TableColumn[] = [
   { title: 'Name', key: 'name' },
   { title: 'Group', key: 'group', width: 120 },
   { title: 'Coach', key: 'coach', width: 160 },
-  { title: 'Actions', key: 'actions', width: 170, align: 'right' },
+  { title: 'Actions', key: 'actions', width: 170, align: 'right', label: false },
 ]
 const groups = [{ value: '', label: 'All groups' }, ...GROUPS.map((group) => ({ value: group, label: group }))]
 const orders = [
@@ -140,7 +140,7 @@ function remove(member: Member) {
     </p>
 
     <!-- The first load: grey rows, together as high as a full page of members, so that nothing jumps. Later loads keep the old rows. -->
-    <div v-if="!result" aria-hidden="true" class="mt-2 flex h-[1220px] flex-col rounded-lg border border-border bg-surface md:h-[583px]">
+    <div v-if="!result" aria-hidden="true" class="mt-2 flex h-[1312px] flex-col rounded-lg border border-border bg-surface md:h-[583px]">
       <div v-for="row in PAGE_SIZE" :key="row" class="flex flex-1 items-center border-b border-border px-4 last:border-b-0">
         <span class="h-3 w-1/3 rounded bg-surface-hover" />
       </div>
@@ -156,8 +156,7 @@ function remove(member: Member) {
     </div>
 
     <template v-else>
-      <!-- A table on a wide screen, cards on a phone. `display: none` hides the other one from everybody. -->
-      <ITable class="mt-2 max-md:hidden" :columns="columns" :data-source="result.rows" row-key="id" size="middle" :loading="loading" :pagination="false">
+      <ITable class="mt-2" stack caption="Members" :columns="columns" :data-source="result.rows" row-key="id" size="middle" :loading="loading" :pagination="false">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'name'">
             <span class="block font-medium wrap-anywhere">{{ record.name }}</span>
@@ -171,20 +170,6 @@ function remove(member: Member) {
           </span>
         </template>
       </ITable>
-      <ul role="list" class="mt-2 flex flex-col gap-3 md:hidden">
-        <li v-for="member in result.rows" :key="member.id" class="rounded-lg border border-border bg-surface p-4">
-          <div class="flex items-start justify-between gap-3">
-            <p class="font-medium wrap-anywhere">{{ member.name }}</p>
-            <ITag>{{ member.group }}</ITag>
-          </div>
-          <p class="text-sm text-ink-muted wrap-anywhere">{{ member.email }}</p>
-          <p class="text-sm text-ink-muted">Coach: {{ member.coach?.name ?? 'none' }}</p>
-          <div class="mt-3 flex gap-2">
-            <IButton :aria-label="`Edit ${member.name}`" @click="openDialog(member)">Edit</IButton>
-            <IButton variant="text" danger :aria-label="`Delete ${member.name}`" @click="remove(member)">Delete</IButton>
-          </div>
-        </li>
-      </ul>
       <IPagination
         v-if="result.total > PAGE_SIZE"
         class="mt-4"

@@ -27,28 +27,17 @@
             @endif
         </div>
     @else
-        {{-- A table on a wide screen, cards on a phone. `display: none` hides the other one from everybody. --}}
-        {{-- The paginator goes in as it is. Its page numbers stand below, once for the table and the cards. --}}
-        <x-ispa::table class="mt-4 max-md:hidden" row-key="id" size="middle" :data-source="$members" :pagination="false" :columns="[
+        {{-- The paginator goes in as it is. Its page numbers stand below. --}}
+        <x-ispa::table class="mt-4" stack caption="Members" row-key="id" size="middle" :data-source="$members" :pagination="false" :columns="[
             ['title' => 'Name', 'dataIndex' => 'name'],
             ['title' => 'Email', 'dataIndex' => 'email'],
             ['title' => 'Group', 'dataIndex' => ['group', 'name']],
-            ['title' => 'Actions', 'key' => 'actions', 'align' => 'right'],
+            ['title' => 'Actions', 'key' => 'actions', 'align' => 'right', 'label' => false],
         ]">
             @ispaCell('actions')
                 <x-member-actions :member="$record" />
             @endIspaCell
         </x-ispa::table>
-        <ul role="list" class="mt-4 flex flex-col gap-3 md:hidden">
-            @foreach ($members as $member)
-                <li class="rounded-lg border border-border bg-surface p-4">
-                    <p class="font-semibold wrap-anywhere">{{ $member->name }}</p>
-                    <p class="text-sm text-ink-muted wrap-anywhere">{{ $member->email }}</p>
-                    <p class="text-sm text-ink-muted">{{ $member->group->name }}</p>
-                    <div class="mt-3"><x-member-actions :member="$member" prefix="card-" /></div>
-                </li>
-            @endforeach
-        </ul>
 
         <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
             <p role="status" class="text-sm text-ink-muted">{{ $members->total() }} {{ Str::plural('member', $members->total()) }}, page {{ $members->currentPage() }} of {{ $members->lastPage() }}</p>

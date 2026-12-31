@@ -1,4 +1,4 @@
-import { ISelect } from '@ispa-tech/element-react'
+import { ISelect } from '@ispa-tech/element-react/styled'
 import { useEffect, useRef, useState } from 'react'
 import { searchCoaches, type Coach } from '../api'
 

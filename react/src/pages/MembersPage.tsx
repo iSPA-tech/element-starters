@@ -1,4 +1,4 @@
-import { confirm, IAlert, IButton, IEmpty, IInput, IPagination, ISelect, ITable, ITag, message, type ITableColumn } from '@ispa-tech/element-react'
+import { confirm, IAlert, IButton, IEmpty, IInput, IPagination, ISelect, ITable, ITag, message, type ITableColumn } from '@ispa-tech/element-react/styled'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { deleteMember, GROUPS, listMembers, PAGE_SIZE, type Member, type MemberPage, type MemberQuery } from '../api'
@@ -114,6 +114,7 @@ export default function MembersPage() {
       title: 'Actions',
       width: 170,
       align: 'right',
+      label: false,
       render: (_, member) => (
         <span className="inline-flex gap-1">
           <IButton variant="text" size="sm" aria-label={`Edit ${member.name}`} onClick={() => edit(member)}>Edit</IButton>
@@ -127,7 +128,7 @@ export default function MembersPage() {
     // The first load: grey rows, together as high as a full page of members, so that nothing jumps. Later loads keep the old rows.
     if (!result) {
       return (
-        <div aria-hidden="true" className="mt-2 flex h-[1220px] flex-col rounded-lg border border-border bg-surface md:h-[583px]">
+        <div aria-hidden="true" className="mt-2 flex h-[1312px] flex-col rounded-lg border border-border bg-surface md:h-[583px]">
           {Array.from({ length: PAGE_SIZE }, (_, row) => (
             <div key={row} className="flex flex-1 items-center border-b border-border px-4 last:border-b-0">
               <span className="h-3 w-1/3 rounded bg-surface-hover" />
@@ -149,24 +150,7 @@ export default function MembersPage() {
     }
     return (
       <>
-        {/* A table on a wide screen, cards on a phone. `display: none` hides the other one from everybody. */}
-        <ITable className="mt-2 max-md:hidden" columns={columns} dataSource={result.rows} rowKey="id" size="middle" loading={loading} pagination={false} />
-        <ul role="list" className="mt-2 flex flex-col gap-3 md:hidden">
-          {result.rows.map((member) => (
-            <li key={member.id} className="rounded-lg border border-border bg-surface p-4">
-              <div className="flex items-start justify-between gap-3">
-                <p className="font-medium wrap-anywhere">{member.name}</p>
-                <ITag>{member.group}</ITag>
-              </div>
-              <p className="text-sm text-ink-muted wrap-anywhere">{member.email}</p>
-              <p className="text-sm text-ink-muted">Coach: {member.coach?.name ?? 'none'}</p>
-              <div className="mt-3 flex gap-2">
-                <IButton aria-label={`Edit ${member.name}`} onClick={() => edit(member)}>Edit</IButton>
-                <IButton variant="text" danger aria-label={`Delete ${member.name}`} onClick={() => remove(member)}>Delete</IButton>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <ITable className="mt-2" stack caption="Members" columns={columns} dataSource={result.rows} rowKey="id" size="middle" loading={loading} pagination={false} />
         {result.total > PAGE_SIZE && (
           <IPagination className="mt-4" current={query.page} pageSize={PAGE_SIZE} total={result.total} showSizeChanger={false} onChange={(page) => show({ page })} />
         )}

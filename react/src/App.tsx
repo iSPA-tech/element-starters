@@ -1,4 +1,4 @@
-import { IButton, IConfirm, IDrawer, IToast } from '@ispa-tech/element-react'
+import { IButton, IConfirm, IDrawer, IToast } from '@ispa-tech/element-react/styled'
 import { useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import AppIcon from './components/AppIcon'
