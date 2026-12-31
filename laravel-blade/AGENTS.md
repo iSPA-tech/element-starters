@@ -8,6 +8,15 @@ Laravel 13, Blade, Alpine and Tailwind CSS 4 with iSPA Element 2026.12.27. No Li
 - After a change of PHP or a view: `composer test`. After a change of a view, a style or a script: `npm run build`, then `npm run test:e2e`.
 - `composer reset-database` deletes all data. Do not run it without being asked.
 
+## Leave alone
+
+- `vendor/`, `node_modules/`, `public/build/`, `storage/`, `test-results/`: generated.
+- `.env` and `database/*.sqlite` hold the key and the data of the developer.
+- Migrations that have run: add a new one. Lock files: written by the tools. Do not add a dependency or change a version without being asked.
+- The application has no login. Do not publish or deploy it without being asked.
+
+The steps to add a field, a rule, a colour or a page are in `README.md`, "Change it".
+
 ## Structure
 
 Route (`routes/web.php`), controller (`app/Http/Controllers`), form request for the rules (`app/Http/Requests`), model (`app/Models`), view (`resources/views`). The shell is `resources/views/components/layout.blade.php`. README.md lists every file.

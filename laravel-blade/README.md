@@ -8,9 +8,11 @@ A small Laravel 13 application with [iSPA Element](https://element.ispa.tech) fo
 
 ## What you need
 
-- PHP 8.3 or newer with the extensions `intl` and `pdo_sqlite`
-- Composer 2
-- Node.js 22.12 or newer in version 22, or 24 and newer, with npm
+| What | Version | Check with | Tested with |
+| --- | --- | --- | --- |
+| PHP, with the extensions `intl` and `pdo_sqlite` | 8.3 or newer | `php -v`, `php -m` | 8.3.36 |
+| Composer | 2 | `composer -V` | 2.11.3 |
+| Node.js, with npm | 22.12 or newer in version 22, or 24 and newer | `node -v`, `npm -v` | 24.11.1, npm 11.6.2 |
 
 ## Start
 
@@ -30,6 +32,8 @@ Open http://127.0.0.1:8000. The first file to edit is `resources/views/members/i
 
 | Command | What it does |
 | --- | --- |
+| `composer install` | Installs exactly what `composer.lock` names |
+| `composer setup` | Once: `.env`, database, example data, npm packages (`npm ci`), assets |
 | `php artisan serve` | Starts the application |
 | `npm run dev` | Rebuilds styles and scripts while you edit. Run it beside `php artisan serve` |
 | `npm run build` | Builds the assets once. Needed after a change of a class, a style or a script when `npm run dev` is not running |
@@ -58,32 +62,65 @@ Open http://127.0.0.1:8000. The first file to edit is `resources/views/members/i
 | `resources/js/app.js`, `resources/css/app.css` | Alpine and Tailwind with iSPA Element |
 | `tests/Feature`, `e2e/smoke.spec.js` | PHP tests and browser tests |
 
-To add a page: a route in `routes/web.php`, a view that starts with `<x-layout title="...">`, and a line in `navigation.blade.php`.
-
 To see the states: search for `zzz` (no match), open `/members?fail=1` (the database does not answer, only with `APP_ENV=local`) or `/nowhere` (404). The 500 page appears with `APP_DEBUG=false`; with `true` Laravel shows its error report instead.
 
-## Theme and colours
+## Change it
 
-The switch in the header stores light or dark in the browser; before the first press the setting of the system counts. The colours are tokens of `@ispa-tech/element-tokens`, used as Tailwind classes such as `bg-surface`, `text-ink-muted` and `border-border`. They change with the theme, so a view needs no `dark:`.
+### Add a field, for example a telephone number
 
-For another main colour, add this at the end of `resources/css/app.css` and build. `violet` can be any colour of Tailwind that is dark enough at 700 for white text.
+1. `php artisan make:migration add_phone_to_members`, add `$table->string('phone', 20)->nullable();` in `up()` (and `dropColumn` in `down()`), then `php artisan migrate`. This keeps your data; do not edit a migration that has already run.
+2. `app/Models/Member.php`: add `phone` to `$fillable`. Without it the value is dropped without a message.
+3. `app/Http/Requests/MemberRequest.php`: add its rules (next section). A field without a rule is not saved.
+4. `resources/views/components/member-dialog.blade.php`: add an `<x-ispa::form-item name="phone" ...>` with an input, and `'phone'` to the list from which `$focus` is chosen.
+5. `resources/views/members/index.blade.php`: add a column (`'dataIndex' => 'phone'`) and a line in the card for a phone.
+6. If the example data should have one, `database/seeders/DatabaseSeeder.php`. Add a test in `tests/Feature/MemberTest.php`.
+7. `npm run build`, `composer test`, `npm run test:e2e`.
+
+### Add a validation rule
+
+In `MemberRequest`, in `rules()` and in `messages()`. The server checks, so there is nothing to repeat in the browser:
+
+```php
+'phone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9 ]{6,20}$/'],
+```
+
+```php
+'phone.*' => 'Enter a telephone number.',
+```
+
+### Change the colours
+
+Add this at the end of `resources/css/app.css`. It replaces the brand ladder, so buttons, links, the focus ring, the current menu entry and the page numbers change together, in both themes. Write any other colour of Tailwind for `violet`; its 700 has to carry white text, and the axe tests of both themes report a pair that is too faint.
 
 ```css
-@theme static {
+:root {
   --color-brand-50: var(--color-violet-50);
+  --color-brand-100: var(--color-violet-100);
+  --color-brand-200: var(--color-violet-200);
   --color-brand-300: var(--color-violet-300);
   --color-brand-400: var(--color-violet-400);
   --color-brand-500: var(--color-violet-500);
   --color-brand-600: var(--color-violet-600);
   --color-brand-700: var(--color-violet-700);
   --color-brand-800: var(--color-violet-800);
+  --color-brand-900: var(--color-violet-900);
+  --color-brand-950: var(--color-violet-950);
 }
+.dark,
 [data-theme='dark'] {
   --color-primary-soft: color-mix(in srgb, var(--color-violet-500) 18%, transparent);
 }
 ```
 
-The name of the application is `APP_NAME` in `.env`.
+Run `npm run build` afterwards.
+
+The switch in the header stores light or dark in the browser; before the first press the setting of the system counts. The colours are used as Tailwind classes such as `bg-surface`, `text-ink-muted` and `border-border`. They change with the theme, so a view needs no `dark:`. The name of the application is `APP_NAME` in `.env`.
+
+### Add a page
+
+1. A route in `routes/web.php`, for a page without data `Route::view('/events', 'events.index')->name('events.index');`
+2. A view in `resources/views` that starts with `<x-layout title="Events">`.
+3. A line in `resources/views/components/navigation.blade.php`, with the name of the route.
 
 ## Use another database
 
@@ -105,14 +142,19 @@ Then run `php artisan migrate --seed`. The code uses only Eloquent, but it was t
 | What you see | What to do |
 | --- | --- |
 | `Vite manifest not found at: .../public/build/manifest.json` | The assets are not built: `npm install`, then `npm run build` |
-| `No application encryption key has been specified.` | `.env` is missing or has no key. Run `composer setup`; if `.env` exists, run `php artisan key:generate` |
+| A plain `Internal Server Error`, and `storage/logs/laravel.log` says `No application encryption key has been specified.` | `.env` is missing or has no key. Run `composer setup`; if `.env` exists, run `php artisan key:generate` |
+| `php artisan migrate` warns `APPLICATION IN PRODUCTION` | `.env` is missing. Answer no, then run `composer setup` |
 | `The members did not load.` with `no such table: groups` | The tables are missing: `php artisan migrate --seed` |
 | `The members did not load.` with `Database file at path [...] does not exist` | Run `composer setup` |
-| `composer install` says that `ext-intl` is missing | Install or turn on the PHP extension `intl` |
+| `composer install` says `Your lock file does not contain a compatible set of packages` and `requires php ^8.3` | PHP is older than 8.3. Check `php -v`; the terminal may find another PHP than your web server |
+| `composer install` names `ext-intl` | Install or turn on the PHP extension `intl`; `php --ini` shows which file PHP reads |
+| `could not find driver` | The PHP extension `pdo_sqlite` is missing |
+| `npm warn EBADENGINE Unsupported engine` | Node.js is outside the range above; check `node -v` |
 | `Failed to listen on 127.0.0.1:8000 (reason: Address already in use)` | Another program uses the port. Laravel tries the next ones by itself; open the address that it prints, or choose one with `--port=8080` |
 | A new Tailwind class has no effect | Run `npm run build`, or keep `npm run dev` running |
 | The page has no styles after `npm run dev` was killed | Delete the file `public/hot` |
 | `Executable doesn't exist at ...` in the browser tests | `npx playwright install chromium` |
+| `http://127.0.0.1:4473/members is already used` in the browser tests | `PORT=5000 npm run test:e2e` |
 
 ## Raise the iSPA Element version
 
@@ -126,7 +168,11 @@ npm run build
 composer test && npm run test:e2e
 ```
 
-Commit both lock files.
+Commit both lock files. A new year needs the number written anew in `composer.json` and `package.json`.
+
+A range does not take you into a new year: `^2026.12.27` accepts later releases of 2026 and none of 2027. The starter pins exact numbers, so nothing moves until you move it.
+
+A copy of this folder has no tie to this repository. A later state of the starter is a new copy, which you compare with yours.
 
 ## Before you go online
 

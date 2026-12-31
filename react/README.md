@@ -8,7 +8,7 @@ A small application with [iSPA Element](https://element.ispa.tech): the members 
 
 ## What you need
 
-Node.js 24, or version 22 from 22.12, with npm.
+Node.js 22.12 or newer in version 22, or 24 and newer, with npm. Check with `node -v` and `npm -v`. Tested with Node.js 24.11.1 and npm 11.6.2; version 22 was not tried.
 
 ## Start
 
@@ -27,6 +27,7 @@ The data is invented and lives in the page: a reload brings it back to the start
 
 | Command | What it does |
 | --- | --- |
+| `npm ci` | Installs exactly what the lock file names |
 | `npm run dev` | Development server |
 | `npm run build` | Type check, then the finished files in `dist/` |
 | `npm run preview` | Serves `dist/` on this computer |
@@ -49,18 +50,67 @@ The data is invented and lives in the page: a reload brings it back to the start
 | `index.html` | The title, and a small script that sets the theme before anything is painted |
 | `e2e/smoke.spec.ts` | Browser tests |
 
-A new page needs a file in `src/pages`, a line in `src/App.tsx` and a line in `src/components/MainMenu.tsx`, with an icon in `src/components/AppIcon.tsx`.
+The address is kept by React Router and not by a hook of our own, because it already handles Back, links and the base folder, and the third page costs one line.
 
-A second list, with another subject:
+## Change it
+
+### Add a field, for example a telephone number
+
+1. `src/api.ts`: add `phone` to `Member` and to `MemberInput`, give the invented members a value, and copy it in `store()`.
+2. `src/components/MemberDialog.tsx`: add `phone` to `blank`, to the `setModel` call in the effect, and an `IFormItem` with `error={errors.phone}` around an `IInput type="tel"`.
+3. `src/pages/MembersPage.tsx`: add a column to `columns` and a line to the card for a phone.
+4. In the same page, raise the height of the grey placeholder of the cards, `h-[1220px]`. With one more line of text on each card it is `h-[1380px]`. Without this the test "does not move the page when the first load ends" fails.
+5. Add a test in `e2e/smoke.spec.ts`, then run `npm run build && npm run test:e2e`.
+
+### Add a validation rule
+
+Add a line to `check` in `MemberDialog.tsx`, and take `phone` from its argument:
+
+```ts
+if (phone.trim() && !/^\+?[0-9 ]{6,20}$/.test(phone.trim())) errors.phone = 'Enter a telephone number.'
+```
+
+With your own API the server has to check the same, and answers 422 as described below.
+
+### Change the colours
+
+Add this at the end of `src/style.css`. It replaces the brand ladder, so buttons, links, the focus ring, the current menu entry and the page numbers change together, in both themes. Write any other colour of Tailwind for `violet`; its 700 has to carry white text, and the axe tests of both themes report a pair that is too faint.
+
+```css
+:root {
+  --color-brand-50: var(--color-violet-50);
+  --color-brand-100: var(--color-violet-100);
+  --color-brand-200: var(--color-violet-200);
+  --color-brand-300: var(--color-violet-300);
+  --color-brand-400: var(--color-violet-400);
+  --color-brand-500: var(--color-violet-500);
+  --color-brand-600: var(--color-violet-600);
+  --color-brand-700: var(--color-violet-700);
+  --color-brand-800: var(--color-violet-800);
+  --color-brand-900: var(--color-violet-900);
+  --color-brand-950: var(--color-violet-950);
+}
+.dark,
+[data-theme='dark'] {
+  --color-primary-soft: color-mix(in srgb, var(--color-violet-500) 18%, transparent);
+}
+```
+
+The switch in the menu offers light, dark and the system, and remembers the choice. [Theming](https://element.ispa.tech/en/guides/theming.md) lists the names of the colours. In your own markup use the utilities made from them, such as `bg-surface`, `text-ink-muted` and `border-border`: they follow the theme.
+
+### Add a page
+
+1. A component in `src/pages`, with a `<title>` element like the one in `OverviewPage.tsx`. Without it the window keeps the title of the page before.
+2. A `<Route>` in `src/App.tsx`, above the `*` route.
+3. A line in `pages` of `src/components/MainMenu.tsx`.
+4. A shape for its icon in `src/components/AppIcon.tsx`.
+
+### Add a second list
 
 1. Give the subject a file of its own beside `src/api.ts`, with its types and functions.
 2. Copy `MembersPage.tsx` and `MemberDialog.tsx`, and change the columns, the cards and the fields. The cards are what a phone shows instead of the table.
 3. Do the same in `src/memberQuery.ts` (a copy for the new address) and `src/App.tsx` (the route).
-4. Add the line in the menu, and copy the browser tests of the list.
-
-When the rows of a list change their height, change the two heights of the grey placeholder in the page too (`h-[1220px]` with cards, `md:h-[583px]` with the table). Otherwise the page jumps when the first load ends, and the test "does not move the page when the first load ends" says so.
-
-The address is kept by React Router and not by a hook of our own, because it already handles Back, links and the base folder, and the third page costs one line.
+4. Add the line in the menu, and copy the browser tests of the list. Adjust the two placeholder heights (`h-[1220px]` with cards, `md:h-[583px]` with the table).
 
 ## Use your own API
 
@@ -101,24 +151,6 @@ What the server has to answer:
 
 Add the headers that your login needs in `send`. The server has to check every value and every permission itself; the checks in the page only help the person who types.
 
-## Theme and colours
-
-The switch in the menu offers light, dark and the system, and remembers the choice. To use your own colours, set the tokens at the end of `src/style.css`, for both themes:
-
-```css
-:root {
-  --color-primary: #1e3a8a;
-  --color-primary-hover: #172554;
-}
-.dark,
-[data-theme='dark'] {
-  --color-primary: #1d4ed8;
-  --color-primary-hover: #1e40af;
-}
-```
-
-[Theming](https://element.ispa.tech/en/guides/theming.md) lists the names. In your own markup use the utilities made from them, such as `bg-surface`, `text-ink-muted` and `border-border`: they follow the theme.
-
 ## When something goes wrong
 
 | What you see | What to do |
@@ -126,6 +158,9 @@ The switch in the menu offers light, dark and the system, and remembers the choi
 | `npm ci can only install packages when your package.json and package-lock.json … are in sync` | A version in `package.json` was changed by hand. Run `npm install` once and commit the lock file |
 | `Executable doesn't exist at …` in the tests | Run `npx playwright install chromium` |
 | `http://localhost:4472 is already used` in the tests | Another program has the port: `PORT=5000 npm run test:e2e` |
+| `Port 5173 is in use, trying another one...` from `npm run dev` | Open the address that is printed |
+| `npm warn EBADENGINE Unsupported engine` | Your Node.js is outside the range above. npm goes on anyway; check `node -v` and install Node.js 24 |
+| You ran `npm install` in place of `npm ci` | With these exact versions the lock file stays as it was. Check with `git diff package-lock.json` |
 | The tests see an old page | They run against `dist/`. Run `npm run build` first |
 | With your own API, tests fail at the end with `Failed to load resource: … 422` | The browser writes every refused request to the console, and the tests accept no console message. Leave this one out in `beforeEach` of `e2e/smoke.spec.ts` |
 | The components have no styles | `src/main.tsx` has to import `@ispa-tech/element-css/all.css` |
@@ -145,6 +180,10 @@ npm install --ignore-scripts --no-workspaces                          # writes t
 npx @ispa-tech/element-codemod verify
 npm run build && npm run test:e2e
 ```
+
+A range does not take you into a new year: `^2026.12.27` accepts later releases of 2026 and none of 2027. The starter pins exact numbers, so nothing moves until you move it.
+
+A copy of this folder has no tie to this repository. A later state of the starter is a new copy, which you compare with yours.
 
 ## Known limits
 
