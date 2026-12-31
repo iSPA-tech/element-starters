@@ -1,4 +1,4 @@
-import '@ispa-tech/element-css/all.css'
+import '@ispa-tech/element-css/tokens.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'

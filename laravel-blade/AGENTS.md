@@ -1,6 +1,6 @@
 # Notes for coding agents
 
-Laravel 13, Blade, Alpine and Tailwind CSS 4 with iSPA Element 2026.12.27. No Livewire, no login.
+Laravel 13, Blade, Alpine and Tailwind CSS 4 with iSPA Element 2026.12.28. No Livewire, no login.
 
 ## Commands
 
@@ -28,7 +28,8 @@ Route (`routes/web.php`), controller (`app/Http/Controllers`), form request for 
 - Give each form a `form-key` when several forms of a page have the same field names, and `send-once` when it writes. Fields have to stand inside `<x-ispa::form>` in the same view.
 - Ask before a delete with `$ispaConfirm({ title, content, okText, danger: true })`. The element has to be inside an `x-data`.
 - Do not put `x-on:ispa-dialog-open.window` on `<x-ispa::modal>` or `<x-ispa::drawer>`: it replaces the listener of the component, and the dialog does not open.
-- An `id` must be unique in the page: a member is drawn in the table and again on a card.
+- The table has `stack`: on a phone the same cells stand as labels and values. Do not draw a second list for a phone.
+- A form that is sent with `fetch` shows a 422 with `$ispaErrors` (`resources/js/app.js`).
 - Example data is invented and uses `example.org`. Every change of behaviour gets a test in `tests/Feature`.
 
 ## Look up a component

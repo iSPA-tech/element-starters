@@ -43,7 +43,7 @@ The data is invented and lives in the page: a reload brings it back to the start
 | `src/memberQuery.ts` | How search, filter, order and page stand in the address |
 | `src/components/MainMenu.tsx` | The links of the menu and the theme switch |
 | `src/pages/OverviewPage.tsx` | The first page |
-| `src/pages/MembersPage.tsx` | The list: table, cards on a phone, loading, empty and error states, delete |
+| `src/pages/MembersPage.tsx` | The list: a table, which a phone shows as labels and values, loading, empty and error states, delete |
 | `src/components/MemberDialog.tsx` | Add and edit: the checks, and the server's refusal at its field |
 | `src/components/CoachSelect.tsx` | A select that searches on the server |
 | `src/style.css` | Tailwind, the colours, and what iSPA Element needs |
@@ -57,17 +57,17 @@ The address is kept by React Router and not by a hook of our own, because it alr
 ### Add a field, for example a telephone number
 
 1. `src/api.ts`: add `phone` to `Member` and to `MemberInput`, give the invented members a value, and copy it in `store()`.
-2. `src/components/MemberDialog.tsx`: add `phone` to `blank`, to the `setModel` call in the effect, and an `IFormItem` with `error={errors.phone}` around an `IInput type="tel"`.
-3. `src/pages/MembersPage.tsx`: add a column to `columns` and a line to the card for a phone.
-4. In the same page, raise the height of the grey placeholder of the cards, `h-[1220px]`. With one more line of text on each card it is `h-[1380px]`. Without this the test "does not move the page when the first load ends" fails.
+2. `src/components/MemberDialog.tsx`: add `phone` to `blank`, to the `reset` call in the effect and to `fields`, `phone: { label: 'Telephone' }`, and draw it: `<IFormItem {...form.item('phone')}><IInput {...form.control('phone')} type="tel" /></IFormItem>`.
+3. `src/pages/MembersPage.tsx`: add a column to `columns`. On a phone it becomes one more line of each record, with the title of the column as its label.
+4. In the same page, raise the height of the grey placeholder for a phone, `h-[1312px]`. With one more line in each record it is `h-[1552px]`. Without this the test "does not move the page when the first load ends" fails.
 5. Add a test in `e2e/smoke.spec.ts`, then run `npm run build && npm run test:e2e`.
 
 ### Add a validation rule
 
-Add a line to `check` in `MemberDialog.tsx`, and take `phone` from its argument:
+Add `rules` to the field in `MemberDialog.tsx`. An empty field passes unless a rule says `required`:
 
 ```ts
-if (phone.trim() && !/^\+?[0-9 ]{6,20}$/.test(phone.trim())) errors.phone = 'Enter a telephone number.'
+phone: { label: 'Telephone', rules: [{ pattern: /^\+?[0-9 ]{6,20}$/, message: 'Enter a telephone number.' }] },
 ```
 
 With your own API the server has to check the same, and answers 422 as described below.
@@ -108,9 +108,9 @@ The switch in the menu offers light, dark and the system, and remembers the choi
 ### Add a second list
 
 1. Give the subject a file of its own beside `src/api.ts`, with its types and functions.
-2. Copy `MembersPage.tsx` and `MemberDialog.tsx`, and change the columns, the cards and the fields. The cards are what a phone shows instead of the table.
+2. Copy `MembersPage.tsx` and `MemberDialog.tsx`, and change the columns and the fields. `stack` on the table shows each record as labels and values on a phone.
 3. Do the same in `src/memberQuery.ts` (a copy for the new address) and `src/App.tsx` (the route).
-4. Add the line in the menu, and copy the browser tests of the list. Adjust the two placeholder heights (`h-[1220px]` with cards, `md:h-[583px]` with the table).
+4. Add the line in the menu, and copy the browser tests of the list. Adjust the two placeholder heights (`h-[1312px]` for a phone, `md:h-[583px]` for the table).
 
 ## Use your own API
 
@@ -163,7 +163,7 @@ Add the headers that your login needs in `send`. The server has to check every v
 | You ran `npm install` in place of `npm ci` | With these exact versions the lock file stays as it was. Check with `git diff package-lock.json` |
 | The tests see an old page | They run against `dist/`. Run `npm run build` first |
 | With your own API, tests fail at the end with `Failed to load resource: … 422` | The browser writes every refused request to the console, and the tests accept no console message. Leave this one out in `beforeEach` of `e2e/smoke.spec.ts` |
-| The components have no styles | `src/main.tsx` has to import `@ispa-tech/element-css/all.css` |
+| The components have no styles | `src/main.tsx` has to import `@ispa-tech/element-css/tokens.css`, and the components have to come from `@ispa-tech/element-react/styled`, which brings the styles of each one. A component from `@ispa-tech/element-react` has none of its own |
 | Every request is sent twice during development | `StrictMode` in `src/main.tsx` runs effects twice there. The first request is aborted |
 | After publishing, a reload of `/members` answers 404 | The web server has to answer unknown addresses with `index.html`. For a folder such as `/club/`, also set `base: '/club/'` in `vite.config.ts` |
 
@@ -181,7 +181,7 @@ npx @ispa-tech/element-codemod verify
 npm run build && npm run test:e2e
 ```
 
-A range does not take you into a new year: `^2026.12.27` accepts later releases of 2026 and none of 2027. The starter pins exact numbers, so nothing moves until you move it.
+A range does not take you into a new year: `^2026.12.28` accepts later releases of 2026 and none of 2027. The starter pins exact numbers, so nothing moves until you move it.
 
 A copy of this folder has no tie to this repository. A later state of the starter is a new copy, which you compare with yours.
 
@@ -191,7 +191,7 @@ A copy of this folder has no tie to this repository. A later state of the starte
 - Closing the dialog drops what was typed, without a question. A press beside the dialog does not close it.
 - The texts are English and stand in the components.
 - Tested in Chromium only, not in Firefox or Safari and not with a screen reader.
-- iSPA Element has no form component for React that checks fields. `MemberDialog.tsx` checks them in a function and gives the messages to `IFormItem`; a form library fits there too.
+- The form uses the hook `useIspaForm` of iSPA Element. It needs TypeScript 5.4 or newer. A form library that you know fits there too: `IFormItem` takes its message in `error`.
 
 ## License
 
