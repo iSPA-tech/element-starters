@@ -89,6 +89,7 @@ function saved(member: Member) {
 }
 
 function remove(member: Member) {
+  let deleted = false
   confirm({
     title: `Delete ${member.name}?`,
     content: 'This cannot be undone.',
@@ -103,10 +104,11 @@ function remove(member: Member) {
         throw error
       }
       message.success(`Deleted ${member.name}.`)
-      await load()
-      // The pressed button left with its row, so the focus goes to the heading.
-      setTimeout(() => document.getElementById('page-title')?.focus(), 400)
+      deleted = true
+      void load()
     },
+    // The pressed button leaves with its row, so the focus goes to the heading. After Cancel it goes back to the button.
+    afterClose: () => deleted && document.getElementById('page-title')?.focus(),
   })
 }
 </script>

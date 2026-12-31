@@ -57,6 +57,7 @@ test('deletes a member after a question', async ({ page }) => {
   const question = page.getByRole('alertdialog')
   await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused()
   await question.getByRole('button', { name: 'Cancel' }).click()
+  await expect(button(page, 'Delete Uma Wren')).toBeFocused()
   await expect(status(page)).toHaveText('20 members, page 1 of 3')
   await button(page, 'Delete Uma Wren').click()
   await question.getByRole('button', { name: 'Delete' }).click()
@@ -85,7 +86,11 @@ test('keeps the dialog and the text when saving fails', async ({ page }) => {
 test('closes the dialog with one click on Cancel, also from an empty required field', async ({ page }) => {
   await button(page, 'Add member').click()
   await expect(dialog(page).getByLabel('Name')).toBeFocused()
-  await dialog(page).getByRole('button', { name: 'Cancel' }).click()
+  // A person holds the button for a moment, in which a message could appear and move it away.
+  await dialog(page).getByRole('button', { name: 'Cancel' }).hover()
+  await page.mouse.down()
+  await page.waitForTimeout(150)
+  await page.mouse.up()
   await expect(dialog(page)).toBeHidden()
 })
 
