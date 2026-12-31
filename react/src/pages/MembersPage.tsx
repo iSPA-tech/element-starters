@@ -162,7 +162,7 @@ export default function MembersPage() {
               <p className="text-sm text-ink-muted">Coach: {member.coach?.name ?? 'none'}</p>
               <div className="mt-3 flex gap-2">
                 <IButton aria-label={`Edit ${member.name}`} onClick={() => edit(member)}>Edit</IButton>
-                <IButton danger aria-label={`Delete ${member.name}`} onClick={() => remove(member)}>Delete</IButton>
+                <IButton variant="text" danger aria-label={`Delete ${member.name}`} onClick={() => remove(member)}>Delete</IButton>
               </div>
             </li>
           ))}

@@ -181,7 +181,7 @@ function remove(member: Member) {
           <p class="text-sm text-ink-muted">Coach: {{ member.coach?.name ?? 'none' }}</p>
           <div class="mt-3 flex gap-2">
             <IButton :aria-label="`Edit ${member.name}`" @click="openDialog(member)">Edit</IButton>
-            <IButton danger :aria-label="`Delete ${member.name}`" @click="remove(member)">Delete</IButton>
+            <IButton variant="text" danger :aria-label="`Delete ${member.name}`" @click="remove(member)">Delete</IButton>
           </div>
         </li>
       </ul>
