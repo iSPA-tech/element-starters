@@ -1,0 +1,63 @@
+# Installs each starter from its lock files, builds it and runs its tests, as somebody who copied the folder would.
+name: Smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spa:
+    name: ${{ matrix.starter }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        starter: [vue, react]
+    defaults:
+      run:
+        working-directory: ${{ matrix.starter }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ matrix.starter }}/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  laravel-blade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: laravel-blade
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, pdo_sqlite
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: laravel-blade/package-lock.json
+      - run: composer install --no-interaction --no-progress
+      # Creates .env and the database, installs the npm packages from the lock file and builds the assets.
+      - run: composer setup --no-interaction
+      - run: composer test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

@@ -1,100 +1,150 @@
-# Club members starter: Vue 3 and TypeScript
+# Vue starter
 
-A small list of the members of an invented cycling club, built with [iSPA Element](https://element.ispa.tech) 2026.12.25. Copy this folder and change it. It stands alone and needs no other part of the repository it came from.
+A small application with [iSPA Element](https://element.ispa.tech): the members of an invented cycling club, with Vue 3, strict TypeScript and Vite. Copy this folder and change it.
 
-It has: a layout with navigation, a list with search and pages of eight, adding and editing in a dialog, deleting after a question, loading, empty and error states with Retry, validation (also a refusal from the server at its field), a light and dark theme, a layout from 360 px wide, and keyboard use.
+![The list of members on a wide screen](docs/desktop.png)
 
-**It has no login and no access control. Do not put it online as it is.**
+**There is no login and no access control. Do not put it online as it is.**
 
-## Requirements
+## What you need
 
-Node.js 22.12 or newer (or 24), with npm. The browser tests also need Chromium, which Playwright installs.
+Node.js 24, or version 22 from 22.12, with npm.
 
 ## Start
+
+In this folder:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the address that is printed. The data lives in the page and is gone after a reload. To see the error state, open `/?fail=1`: the first load of the list fails and Retry works.
+Open the address that is printed. The first page names the files to edit.
 
-Other commands:
+The data is invented and lives in the page: a reload brings it back to the start. To see the other states, open `/members?fail=1` (the first request fails), `/members?empty=1` (no members), or save a member with the email `fail@example.org` (saving fails).
 
-```sh
-npm run build                      # type check, then build into dist/
-npx playwright install chromium    # once
-npm run test:e2e                   # 12 browser tests against the build
-```
+## Commands
 
-The tests use port 4471; set `PORT` for another one.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` | Type check, then the finished files in `dist/` |
+| `npm run preview` | Serves `dist/` on this computer |
+| `npx playwright install chromium` | Once, before the first browser test |
+| `npm run test:e2e` | Browser tests against `dist/`, so build first. They use port 4471 (`PORT=5000 npm run test:e2e` for another one) |
 
 ## Where things are
 
 | File | What it holds |
 | --- | --- |
-| `src/api.ts` | Types, the mock data and the four functions that the pages call |
-| `src/App.vue` | Layout: header, navigation, theme switch, toast and confirm hosts |
-| `src/pages/MembersPage.vue` | List, search, pages, states and delete |
-| `src/pages/AboutPage.vue` | The second page |
-| `src/components/MemberDialog.vue` | Add and edit, validation and server errors |
-| `src/style.css` | Tailwind, the iSPA Element tokens and the package scan |
+| `src/api.ts` | The types and the invented data. **The only file that knows where the data comes from** |
+| `src/App.vue` | The shell: menu at the side or in a drawer on a phone, toast and confirm hosts |
+| `src/router.ts` | The pages, and how search, filter, order and page stand in the address |
+| `src/components/MainMenu.vue` | The links of the menu and the theme switch |
+| `src/pages/OverviewPage.vue` | The first page |
+| `src/pages/MembersPage.vue` | The list: table, cards on a phone, loading, empty and error states, delete |
+| `src/components/MemberDialog.vue` | Add and edit: the rules, and the server's refusal at its field |
+| `src/components/CoachSelect.vue` | A select that searches on the server |
+| `src/style.css` | Tailwind, the colours, and what iSPA Element needs |
+| `index.html` | The title, and a small script that sets the theme before anything is painted |
 | `e2e/smoke.spec.ts` | Browser tests |
 
-## Connect a backend
+A new page needs a file in `src/pages`, a line in `src/router.ts` and a line in `src/components/MainMenu.vue`.
 
-Everything about the data is in `src/api.ts`. Keep the types and the four functions `listMembers`, `createMember`, `updateMember` and `deleteMember`, replace their bodies with `fetch` calls, and delete the part under "Mock". For example:
+The address is kept by vue-router and not by a function of our own, because it already handles Back, links and the base folder, and the third page costs one line.
+
+## Use your own API
+
+Keep the types and the functions of `src/api.ts`, and replace everything from the line "Mock" to the end of the file with requests:
 
 ```ts
-export async function createMember(input: MemberInput): Promise<Member> {
-  const response = await fetch('/api/members', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(input),
-  })
+async function send<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api${path}`, { ...init, headers: { Accept: 'application/json', 'Content-Type': 'application/json' } })
   if (!response.ok) throw new ApiError(response.status, response.status === 422 ? (await response.json()).errors : {})
-  return response.json()
+  return response.status === 204 ? (undefined as T) : response.json()
+}
+
+export const getSummary = (signal?: AbortSignal) => send<Summary>('/members/summary', { signal })
+export const listMembers = ({ page, ...query }: MemberQuery, signal?: AbortSignal) =>
+  send<MemberPage>(`/members?${new URLSearchParams({ ...query, page: String(page) })}`, { signal })
+export const searchCoaches = (search: string, signal?: AbortSignal) => send<Coach[]>(`/coaches?${new URLSearchParams({ search })}`, { signal })
+export const createMember = (input: MemberInput) => send<Member>('/members', { method: 'POST', body: JSON.stringify(input) })
+export const updateMember = (id: number, input: MemberInput) => send<Member>(`/members/${id}`, { method: 'PUT', body: JSON.stringify(input) })
+export const deleteMember = (id: number) => send<void>(`/members/${id}`, { method: 'DELETE' })
+```
+
+During development, let Vite pass the requests on, in `vite.config.ts`:
+
+```ts
+export default defineConfig({ server: { proxy: { '/api': 'http://localhost:8000' } }, plugins: [vue(), tailwindcss()] })
+```
+
+What the server has to answer:
+
+| Request | Answer |
+| --- | --- |
+| `GET /api/members?search=&group=&sort=&page=1` | `{ "rows": [member], "total": 20 }`, one page of eight (`PAGE_SIZE`). `sort` is empty for the newest first, `name` or `-name` |
+| `GET /api/members/summary` | `{ "total": 20, "groups": [{ "name": "Road", "count": 7 }] }` |
+| `GET /api/coaches?search=al` | `[{ "id": 1, "name": "Alba North" }]`, a few that match |
+| `POST /api/members`, `PUT /api/members/1` | The saved member |
+| `DELETE /api/members/1` | Status 204 |
+| A value that is refused | Status 422 and `{ "errors": { "email": ["The message."] } }`, as Laravel sends it. The message appears at the field |
+
+Add the headers that your login needs in `send`. The server has to check every value and every permission itself; the checks in the page only help the person who types.
+
+## Theme and colours
+
+The switch in the menu offers light, dark and the system, and remembers the choice. To use your own colours, set the tokens at the end of `src/style.css`, for both themes:
+
+```css
+:root {
+  --color-primary: #1e3a8a;
+  --color-primary-hover: #172554;
+}
+.dark,
+[data-theme='dark'] {
+  --color-primary: #1d4ed8;
+  --color-primary-hover: #1e40af;
 }
 ```
 
-The pages expect:
+[Theming](https://element.ispa.tech/en/guides/theming.md) lists the names. In your own markup use the utilities made from them, such as `bg-surface`, `text-ink-muted` and `border-border`: they follow the theme.
 
-- `listMembers` answers `{ rows, total }` for one page of eight, newest first, and passes its `signal` to `fetch`.
-- A refused value rejects with `ApiError(422, { email: ['...'] })`. The keys are the field names, as in a Laravel 422 answer.
-- Every other failure rejects too.
+## When something goes wrong
 
-The server has to check the values and the permissions again. What the page checks is only a help for the person.
+| What you see | What to do |
+| --- | --- |
+| `npm ci can only install packages when your package.json and package-lock.json … are in sync` | A version in `package.json` was changed by hand. Run `npm install` once and commit the lock file |
+| `Executable doesn't exist at …` in the tests | Run `npx playwright install chromium` |
+| `http://localhost:4471 is already used` in the tests | Another program has the port: `PORT=5000 npm run test:e2e` |
+| The tests see an old page | They run against `dist/`. Run `npm run build` first |
+| With your own API, tests fail at the end with `Failed to load resource: … 422` | The browser writes every refused request to the console, and the tests accept no console message. Leave this one out in `beforeEach` of `e2e/smoke.spec.ts` |
+| `'varient' does not exist in type …` during the build | A prop is misspelled. `checkUnknownProps` in `tsconfig.json` reports it; without it the value would end up as an HTML attribute |
+| The components have no styles | The path of the `@source` line in `src/style.css` has to lead from that file to `node_modules` |
+| After publishing, a reload of `/members` answers 404 | The web server has to answer unknown addresses with `index.html`. For a folder such as `/club/`, also set `base: '/club/'` in `vite.config.ts` |
 
-## Raise the iSPA Element version
+More: [Troubleshooting](https://element.ispa.tech/en/guides/troubleshooting.md).
 
-Raise all iSPA Element packages together, to the same exact version, then build and test:
+## Upgrade iSPA Element
+
+All packages are pinned to an exact version, and the iSPA Element packages have to be on the same one. Read [Upgrading](https://element.ispa.tech/en/guides/upgrading.md), commit your work, and let the tool change the numbers. `2027.1.1` stands for the version you want:
 
 ```sh
-npm install --save-exact @ispa-tech/element-vue@VERSION @ispa-tech/element-core@VERSION @ispa-tech/element-tokens@VERSION
+npx @ispa-tech/element-codemod upgrade --version 2027.1.1 --dry-run   # shows what would change and what to look at
+npx @ispa-tech/element-codemod upgrade --version 2027.1.1             # writes package.json
+npm install --ignore-scripts --no-workspaces                          # writes the lock file
+npx @ispa-tech/element-codemod verify
 npm run build && npm run test:e2e
 ```
 
-Read the release notes before you raise the version.
+## Known limits
 
-## Dependencies
+- No login and no permissions.
+- Closing the dialog drops what was typed, without a question. A press beside the dialog does not close it.
+- The texts are English and stand in the components.
+- Tested in Chromium only, not in Firefox or Safari and not with a screen reader.
+- `@mousedown.prevent` on Cancel in `MemberDialog.vue` is a workaround, explained there.
 
-All versions are exact, and `package-lock.json` records the rest.
+## License
 
-| Package | Used for |
-| --- | --- |
-| `vue` | Framework |
-| `@ispa-tech/element-vue` | Components |
-| `@ispa-tech/element-tokens` | Colors and other design tokens |
-| `@ispa-tech/element-core` | `applyTheme` and `readTheme` in `main.ts` |
-| `dayjs` | Peer dependency of the Vue components |
-| `vite`, `@vitejs/plugin-vue`, `tailwindcss`, `@tailwindcss/vite`, `typescript`, `vue-tsc`, `@types/node` | Build and type check |
-| `@playwright/test`, `@axe-core/playwright` | Browser tests |
-
-## Limits
-
-- No login, no permissions, no protection of any kind.
-- The data is a mock in the browser. No real HTTP request has been made with this code.
-- Two pages with hash addresses and no router. The search words and the page number are not kept in the address, so a reload or the Back button does not restore them.
-- Closing the dialog drops what was typed without a question.
-- The texts are in English and are written in the components.
-- Tested in Chromium only. Not tested with a screen reader, in Firefox or in Safari.
+[MIT](LICENSE). The packages in `package.json` have licenses of their own.
