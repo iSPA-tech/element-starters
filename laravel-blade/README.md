@@ -108,7 +108,7 @@ Then run `php artisan migrate --seed`. The code uses only Eloquent, but it was t
 | `No application encryption key has been specified.` | `.env` is missing or has no key. Run `composer setup`; if `.env` exists, run `php artisan key:generate` |
 | `The members did not load.` with `no such table: groups` | The tables are missing: `php artisan migrate --seed` |
 | `The members did not load.` with `Database file at path [...] does not exist` | Run `composer setup` |
-| `ext-intl * is missing from your system` in `composer install` | Install or turn on the PHP extension `intl` |
+| `composer install` says that `ext-intl` is missing | Install or turn on the PHP extension `intl` |
 | `Failed to listen on 127.0.0.1:8000 (reason: Address already in use)` | Another program uses the port. Laravel tries the next ones by itself; open the address that it prints, or choose one with `--port=8080` |
 | A new Tailwind class has no effect | Run `npm run build`, or keep `npm run dev` running |
 | The page has no styles after `npm run dev` was killed | Delete the file `public/hot` |
