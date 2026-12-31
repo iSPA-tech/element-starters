@@ -29,9 +29,9 @@ Every version is exact, and the lock files are part of each folder. This is what
 
 | | iSPA Element | Runs on | Browser |
 | --- | --- | --- | --- |
-| Vue | 2026.12.26 | Vue 3.5.48, Node.js 24.11 | Chromium |
-| React | 2026.12.26 | React 19.3.1, Node.js 24.11 | Chromium |
-| Laravel Blade | 2026.12.26 | Laravel 13.50, PHP 8.3, SQLite, Node.js 24.11 | Chromium |
+| Vue | 2026.12.27 | Vue 3.5.48, Node.js 24.11 | Chromium |
+| React | 2026.12.27 | React 19.3.1, Node.js 24.11 | Chromium |
+| Laravel Blade | 2026.12.27 | Laravel 13.50, PHP 8.3, SQLite, Node.js 24.11 | Chromium |
 
 The tests ran on macOS. Each folder has browser tests, also at 390 px, with the keyboard, and with axe in both themes.
 

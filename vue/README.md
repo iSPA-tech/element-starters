@@ -49,7 +49,16 @@ The data is invented and lives in the page: a reload brings it back to the start
 | `index.html` | The title, and a small script that sets the theme before anything is painted |
 | `e2e/smoke.spec.ts` | Browser tests |
 
-A new page needs a file in `src/pages`, a line in `src/router.ts` and a line in `src/components/MainMenu.vue`.
+A new page needs a file in `src/pages`, a line in `src/router.ts` and a line in `src/components/MainMenu.vue`, with an icon in `src/components/AppIcon.vue`.
+
+A second list, with another subject:
+
+1. Give the subject a file of its own beside `src/api.ts`, with its types and functions.
+2. Copy `MembersPage.vue` and `MemberDialog.vue`, and change the columns, the cards and the fields. The cards are what a phone shows instead of the table.
+3. Do the same in `src/router.ts` (`readQuery`, `membersAddress` and the route).
+4. Add the line in the menu, and copy the browser tests of the list.
+
+When the rows of a list change their height, change the two heights of the grey placeholder in the page too (`h-[1220px]` with cards, `md:h-[583px]` with the table). Otherwise the page jumps when the first load ends, and the test "does not move the page when the first load ends" says so.
 
 The address is kept by vue-router and not by a function of our own, because it already handles Back, links and the base folder, and the third page costs one line.
 
@@ -143,7 +152,6 @@ npm run build && npm run test:e2e
 - Closing the dialog drops what was typed, without a question. A press beside the dialog does not close it.
 - The texts are English and stand in the components.
 - Tested in Chromium only, not in Firefox or Safari and not with a screen reader.
-- `@mousedown.prevent` on Cancel in `MemberDialog.vue` is a workaround, explained there.
 
 ## License
 

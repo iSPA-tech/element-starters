@@ -1,6 +1,6 @@
 # Notes for coding agents
 
-Laravel 13, Blade, Alpine and Tailwind CSS 4 with iSPA Element 2026.12.26. No Livewire, no login.
+Laravel 13, Blade, Alpine and Tailwind CSS 4 with iSPA Element 2026.12.27. No Livewire, no login.
 
 ## Commands
 

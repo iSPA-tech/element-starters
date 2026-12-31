@@ -49,7 +49,16 @@ The data is invented and lives in the page: a reload brings it back to the start
 | `index.html` | The title, and a small script that sets the theme before anything is painted |
 | `e2e/smoke.spec.ts` | Browser tests |
 
-A new page needs a file in `src/pages`, a line in `src/App.tsx` and a line in `src/components/MainMenu.tsx`.
+A new page needs a file in `src/pages`, a line in `src/App.tsx` and a line in `src/components/MainMenu.tsx`, with an icon in `src/components/AppIcon.tsx`.
+
+A second list, with another subject:
+
+1. Give the subject a file of its own beside `src/api.ts`, with its types and functions.
+2. Copy `MembersPage.tsx` and `MemberDialog.tsx`, and change the columns, the cards and the fields. The cards are what a phone shows instead of the table.
+3. Do the same in `src/memberQuery.ts` (a copy for the new address) and `src/App.tsx` (the route).
+4. Add the line in the menu, and copy the browser tests of the list.
+
+When the rows of a list change their height, change the two heights of the grey placeholder in the page too (`h-[1220px]` with cards, `md:h-[583px]` with the table). Otherwise the page jumps when the first load ends, and the test "does not move the page when the first load ends" says so.
 
 The address is kept by React Router and not by a hook of our own, because it already handles Back, links and the base folder, and the third page costs one line.
 

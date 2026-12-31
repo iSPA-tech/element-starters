@@ -70,9 +70,7 @@ async function save(values: Record<string, unknown>) {
         <IFormItem label="Coach" name="coachId"><CoachSelect v-model="model.coachId" :current="member?.coach ?? null" /></IFormItem>
       </div>
       <div class="flex justify-end gap-2">
-        <!-- `mousedown.prevent` is a workaround. Without it the empty field loses the focus and shows its message, and when that moves
-             the button, the click misses it (seen with iSPA Element 2026.12.25). -->
-        <IButton @mousedown.prevent @click="close">Cancel</IButton>
+        <IButton @click="close">Cancel</IButton>
         <IButton native-type="submit" variant="primary" :loading="saving">Save</IButton>
       </div>
     </IForm>
