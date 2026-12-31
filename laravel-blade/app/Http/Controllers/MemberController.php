@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\MemberRequest;
+use App\Models\Group;
 use App\Models\Member;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -11,30 +12,39 @@ class MemberController
 {
     public function index(Request $request)
     {
-        $search = trim($request->string('q')->value());
-        $members = null;
+        // The address can hold anything (`?q[]=1`), so only a text and a number are taken from it.
+        $search = is_string($request->query('q')) ? $request->query('q') : '';
+        $groupId = filter_var($request->query('group'), FILTER_VALIDATE_INT) ?: null;
 
-        // On a local machine `?fail=1` shows what the page does when the database does not answer.
-        if (! (app()->isLocal() && $request->boolean('fail'))) {
-            try {
-                $members = Member::query()
-                    ->when($search !== '', fn ($query) => $query->where(fn ($where) => $where
-                        ->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")))
-                    ->orderByDesc('id')
-                    ->paginate(Member::PAGE_SIZE)
-                    ->withQueryString();
-            } catch (QueryException $exception) {
-                report($exception);
+        try {
+            // On a local machine `?fail=1` shows what the page does when the database does not answer.
+            if (app()->isLocal() && $request->boolean('fail')) {
+                throw new QueryException('sqlite', 'select 1', [], new \Exception('Asked for with ?fail=1.'));
             }
+
+            $groups = Group::orderBy('name')->get();
+            $members = Member::with('group')
+                ->when($search !== '', fn ($query) => $query->where(fn ($where) => $where
+                    ->whereLike('name', "%{$search}%")
+                    ->orWhereLike('email', "%{$search}%")))
+                ->when($groupId, fn ($query) => $query->where('group_id', $groupId))
+                ->orderByDesc('id')
+                ->paginate(Member::PAGE_SIZE)
+                ->withQueryString();
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return response()->view('members.failed', status: 503);
         }
 
-        // Rows were removed and this page is gone.
-        if ($members && $members->currentPage() > $members->lastPage()) {
+        // Rows were removed and this page is gone: go to the last one, and take the message along.
+        if ($members->currentPage() > $members->lastPage()) {
+            $request->session()->reflash();
+
             return redirect($members->url($members->lastPage()));
         }
 
-        return view('members.index', compact('members', 'search'));
+        return view('members.index', compact('members', 'groups', 'search', 'groupId'));
     }
 
     public function store(MemberRequest $request)

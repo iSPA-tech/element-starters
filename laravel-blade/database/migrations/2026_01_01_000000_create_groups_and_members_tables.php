@@ -8,11 +8,18 @@ return new class extends Migration
 {
     public function up(): void
     {
+        Schema::create('groups', function (Blueprint $table) {
+            $table->id();
+            $table->string('name', 40)->unique();
+            $table->string('meeting_point', 80);
+            $table->timestamps();
+        });
+
         Schema::create('members', function (Blueprint $table) {
             $table->id();
             $table->string('name', 80);
             $table->string('email', 120)->unique();
-            $table->string('group', 20);
+            $table->foreignId('group_id')->constrained();
             $table->timestamps();
         });
     }
@@ -20,5 +27,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('members');
+        Schema::dropIfExists('groups');
     }
 };

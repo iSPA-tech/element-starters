@@ -10,3 +10,4 @@ playwright-report/
 # The lock file is part of this starter, whatever a parent folder ignores.
 !composer.lock
 *.log
+.phpunit.result.cache
