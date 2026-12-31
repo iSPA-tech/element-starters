@@ -1,8 +1,9 @@
 @import "tailwindcss";
 @import "@ispa-tech/element-tokens";
 @import "@ispa-tech/element-tokens/dark-variant.css";
-/* Tailwind has to see the classes of the Blade components and of their Alpine behaviour. */
+/* Tailwind has to see the classes of the Blade components, in views and in PHP, and of their Alpine behaviour. */
 @source "../../vendor/ispa-tech/element-blade/resources/views";
+@source "../../vendor/ispa-tech/element-blade/src";
 @source "../../node_modules/@ispa-tech/element-alpine/dist/classes.txt";
 
 [x-cloak] {
